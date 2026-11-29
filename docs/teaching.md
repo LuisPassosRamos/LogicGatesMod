@@ -1,6 +1,6 @@
 # Ensino, idiomas e comandos
 
-Este guia descreve a camada de ajuda da versão 1.2.0. Não há Classroom, turmas ou armazenamento de alunos neste incremento.
+Este guia descreve a ajuda e os comandos atuais. A pré-versão 1.4.0-rc.10 mantém o MVP administrativo Classroom com ingresso aprovado, matrícula, membros e mensagem em SQLite.
 
 ## Orientação e leitura
 
@@ -42,6 +42,10 @@ A razão da porta distingue lógica normal, ausência de entradas, seção indis
 
 ## Diagnóstico e idiomas
 
+`/classroom` abre a turma do professor/aluno ou a descoberta e os próprios ingressos de quem ainda não tem vínculo. Operações docentes exigem `sisso.logicgates.classroom.teach` e responsabilidade pela turma. `/classroom --probe` mantém o contador de diagnóstico, sem permissão especial. Consulte [turmas e autorização](classroom.md), [atividades, entregas e correção](classroom-learning.md) e [estado de validação](validation.md).
+
 `/logicenergy`, com `sisso.logicgates.debug`, informa versão/ID, totais por mundo e tempos em milissegundos. O monitoramento e a avaliação têm janelas limitadas; p95 não significa tempo máximo. Consulte [desempenho](performance.md).
 
-Itens, ajuda e diagnósticos usam o mecanismo nativo de tradução, com en-US e pt-BR. Selecione o idioma correspondente no cliente e reinicie/reconecte se necessário para recarregar traduções. Na validação manual, conferir termos e acentos nas duas línguas. Logs técnicos não são a interface do aluno.
+Itens, ajuda, diagnósticos e a página Classroom usam o mecanismo nativo de tradução, com en-US e pt-BR. Selecione o idioma correspondente no cliente e reinicie/reconecte se necessário para recarregar traduções. Na validação manual, conferir termos e acentos nas duas línguas. Logs técnicos não são a interface do aluno.
+
+O professor responsável pode usar **Administração → Encerrar turma → Confirmar encerramento da turma**. Isso libera professor e alunos e cancela ingressos pendentes, preservando histórico. Cancelar mantém os vínculos. A turma encerrada não tem restauração pela interface; valide com uma turma de teste. O esquema atual é v6; migração e backup conjunto do banco/conteúdos são descritos no [guia Classroom](classroom.md#dados-migração-e-backup).

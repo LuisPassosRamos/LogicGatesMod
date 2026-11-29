@@ -14,8 +14,14 @@ from project_config import ROOT, configuration, production_jar
 from build_info import identity
 from gate_catalog import CATALOG, model_count
 from verify_languages import check as check_languages
+from verify_custom_ui import check as check_custom_ui, check_document as check_ui_document
 
 REMOVED_CLASSES = ("EnergyNodeComponent", "ToggleSourceComponent", "BlockContextAware")
+SQLITE_RESOURCES = {
+    "org/sqlite/JDBC.class", "META-INF/services/java.sql.Driver",
+    "org/sqlite/native/Windows/x86_64/sqlitejdbc.dll", "org/sqlite/native/Linux/x86_64/libsqlitejdbc.so",
+    "META-INF/maven/org.xerial/sqlite-jdbc/LICENSE", "META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus",
+}
 
 
 def require(condition, message):
@@ -42,7 +48,8 @@ def repository():
             require(not re.match(r"[A-Za-z]:", target), f"Machine-specific link in {document.relative_to(ROOT)}")
             require((document.parent / target).exists(), f"Broken link in {document.relative_to(ROOT)}: {target}")
     keys = check_languages(ROOT)
-    print(f"Repository checked: version {config['version']}, {len(documents)} documents, {keys} translation keys")
+    ui_count = check_custom_ui(ROOT)
+    print(f"Repository checked: version {config['version']}, {len(documents)} documents, {keys} translation keys, {ui_count} UI documents")
 
 
 def assets():
@@ -66,6 +73,14 @@ def distribution(path):
         require(info["sourceFingerprint"] == identity()["sourceFingerprint"], "Packaged sources are stale; rebuild the JAR")
         require(info["buildId"] == f"{config['version']}+{info['sourceFingerprint'][:12]}", "Incorrect build ID")
         require("sisso/logicsim/LogicSimPlugin.class" in names, "Plugin entry class missing")
+        require(SQLITE_RESOURCES.issubset(names), f"Missing SQLite runtime resources: {sorted(SQLITE_RESOURCES - set(names))}")
+        require("com/hypixel/hytale/server/core/HytaleServer.class" not in names, "Hytale server dependency must not be bundled")
+        resource_root = ROOT / "src/main/resources"
+        ui_resources = {source.relative_to(resource_root).as_posix()
+                        for source in (resource_root / "Common/UI/Custom").rglob("*.ui")}
+        require(ui_resources.issubset(names), f"Missing Custom UI documents: {sorted(ui_resources - set(names))}")
+        for name in sorted(ui_resources):
+            check_ui_document(archive.read(name).decode('utf-8-sig'), name)
         for name in names:
             require(not name.endswith((".bbmodel", ".py", ".bak")), f"Authoring file packaged: {name}")
             require("/integration/" not in name and not name.endswith("Test.class"), f"Test class packaged: {name}")

@@ -1,3 +1,5 @@
+import java.util.UUID
+
 val sourceManifest = file("src/main/resources/manifest.json").readText()
 fun manifestValue(key: String): String = Regex("\"$key\"\\s*:\\s*\"([^\"]+)\"")
     .find(sourceManifest)?.groupValues?.get(1) ?: error("Missing $key in manifest.json")
@@ -7,8 +9,11 @@ val targetHytale = manifestValue("ServerVersion").removePrefix("=")
 val python = providers.gradleProperty("pythonExecutable").orElse("python")
 val buildInfoDirectory = layout.buildDirectory.dir("generated/build-info")
 val releaseDirectory = layout.buildDirectory.dir("release-metadata")
+val classroomRuntime by configurations.creating
 
 dependencies {
+    implementation("org.xerial:sqlite-jdbc:3.53.4.0")
+    classroomRuntime("org.xerial:sqlite-jdbc:3.53.4.0") { isTransitive = false }
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
@@ -38,10 +43,16 @@ tasks.withType<Jar>().configureEach {
     isReproducibleFileOrder = true
 }
 tasks.named<Jar>("jar") {
+    from(provider { classroomRuntime.map { zipTree(it) } }) {
+        exclude("META-INF/MANIFEST.MF", "META-INF/versions/**", "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA")
+    }
     archiveFileName.set("LogicGates-${project.version}.jar")
     manifest.attributes("Implementation-Title" to "LogicGates", "Implementation-Version" to project.version.toString())
 }
 tasks.withType<Test>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    dependsOn(tasks.jar)
+    systemProperty("logicgates.productionJar", tasks.named<Jar>("jar").get().archiveFile.get().asFile.absolutePath)
     useJUnitPlatform()
     systemProperty("java.util.logging.manager", "com.hypixel.hytale.logger.backend.HytaleLogManager")
 }
@@ -155,7 +166,34 @@ tasks.register<JavaExec>("benchmarkCircuit") {
     maxHeapSize = "2g"
     args(layout.buildDirectory.file("reports/benchmarks/circuit.json").get().asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("benchmarkClassroom") {
+    description = "Measures isolated Classroom queries, permission fan-out and native UI packet sizes; excludes client and world ticks."
+    group = "verification"
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("sisso.logicsim.classroom.ui.ClassroomBenchmark")
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager")
+    args(layout.buildDirectory.file("reports/benchmarks/classroom.json").get().asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("prepareClassroomUiFixture") {
+    description = "Creates a new isolated Classroom database for UI testing; requires classroomFixtureTeacher/Student UUIDs."
+    group = "verification"
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("sisso.logicsim.classroom.LearningUiFixture")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    doFirst {
+        val teacher = providers.gradleProperty("classroomFixtureTeacher").orNull
+            ?: error("Supply -PclassroomFixtureTeacher=<your teacher UUID>")
+        val student = providers.gradleProperty("classroomFixtureStudent").orNull
+            ?: error("Supply -PclassroomFixtureStudent=<your student UUID>")
+        args(layout.buildDirectory.dir("classroom-ui-fixtures/${UUID.randomUUID()}").get().asFile.absolutePath, teacher, student)
+    }
+}
 tasks.named<JavaExec>("runServer") {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
     workingDir(layout.projectDirectory.dir("devserver-074"))
     doFirst { workingDir.mkdirs() }
 }

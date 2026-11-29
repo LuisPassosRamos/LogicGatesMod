@@ -75,6 +75,13 @@ class BuildToolsTest(unittest.TestCase):
             archive.writestr("manifest.json", json.dumps({"Version": "1.1.0", "ServerVersion": "=0.7.4"}))
             archive.writestr("logicgates-build.properties", "".join(f"{key}={value}\n" for key, value in info.items()))
             archive.writestr("sisso/logicsim/LogicSimPlugin.class", b"fixture")
+            for name in verify_project.SQLITE_RESOURCES:
+                archive.writestr(name, b"fixture-sqlite")
+            resource_root = verify_project.ROOT / "src/main/resources"
+            for source in (resource_root / "Common/UI/Custom").rglob("*.ui"):
+                archive.writestr(source.relative_to(resource_root).as_posix(), source.read_bytes())
+            for source in (resource_root / "Server/Item/Items").rglob("Logic_Classroom_Select.json"):
+                archive.writestr(source.relative_to(resource_root).as_posix(), source.read_bytes())
             from workshop_material import ITEMS
             for item_id, settings in ITEMS.items():
                 icon = f"Icons/LogicGates/{item_id}.png"
@@ -105,6 +112,60 @@ class BuildToolsTest(unittest.TestCase):
     def test_distribution_rejects_stale_production_sources(self):
         with self.assertRaisesRegex(ValueError, "stale"):
             self.verify(self.make_jar(fingerprint="b" * 64))
+
+    def test_distribution_rejects_missing_custom_ui_document(self):
+        jar = self.make_jar()
+        with zipfile.ZipFile(jar) as archive:
+            entries = {name: archive.read(name) for name in archive.namelist() if not name.endswith('.ui')}
+        with zipfile.ZipFile(jar, 'w') as archive:
+            for name, data in entries.items(): archive.writestr(name, data)
+        with self.assertRaisesRegex(ValueError, 'Missing Custom UI documents'):
+            self.verify(jar)
+
+    def test_distribution_rejects_late_custom_ui_parameter_in_packaged_bytes(self):
+        jar = self.make_jar()
+        with zipfile.ZipFile(jar) as archive:
+            entries = {name: archive.read(name) for name in archive.namelist()}
+        document = next(name for name in entries if name.endswith('/Classroom.ui'))
+        entries[document] = b'$C.@TextField #Search { FlexWeight: 1; @Anchor = (Right: 8); }'
+        with zipfile.ZipFile(jar, 'w') as archive:
+            for name, data in entries.items():
+                archive.writestr(name, data)
+        with self.assertRaisesRegex(ValueError, 'Custom UI parameter @Anchor must precede'):
+            self.verify(jar)
+
+    def test_distribution_rejects_rc17_invalid_label_alignment_in_packaged_bytes(self):
+        jar = self.make_jar()
+        with zipfile.ZipFile(jar) as archive:
+            entries = {name: archive.read(name) for name in archive.namelist()}
+        document = next(name for name in entries if name.endswith('/Classroom.ui'))
+        entries[document] = b'Label { Style: (HorizontalAlignment: Right); }'
+        with zipfile.ZipFile(jar, 'w') as archive:
+            for name, data in entries.items():
+                archive.writestr(name, data)
+        with self.assertRaisesRegex(ValueError, 'HorizontalAlignment must use Start, Center or End; got Right'):
+            self.verify(jar)
+
+    def test_distribution_rejects_missing_sqlite_native_resource(self):
+        jar = self.make_jar()
+        with zipfile.ZipFile(jar) as archive:
+            entries = {name: archive.read(name) for name in archive.namelist() if not name.endswith('.dll')}
+        with zipfile.ZipFile(jar, 'w') as archive:
+            for name, data in entries.items(): archive.writestr(name, data)
+        with self.assertRaisesRegex(ValueError, 'Missing SQLite runtime resources'):
+            self.verify(jar)
+
+    def test_distribution_rejects_unsupported_anchor_in_packaged_bytes(self):
+        jar = self.make_jar()
+        with zipfile.ZipFile(jar) as archive:
+            entries = {name: archive.read(name) for name in archive.namelist()}
+        document = next(name for name in entries if name.endswith('/Classroom.ui'))
+        entries[document] = b'Label { Anchor: (MinHeight: 76); }'
+        with zipfile.ZipFile(jar, 'w') as archive:
+            for name, data in entries.items():
+                archive.writestr(name, data)
+        with self.assertRaisesRegex(ValueError, 'Unsupported Anchor field MinHeight'):
+            self.verify(jar)
 
     def test_metadata_and_checksum_identify_packaged_bytes(self):
         jar = self.make_jar()

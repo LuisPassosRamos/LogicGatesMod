@@ -1,48 +1,69 @@
-# Classroom — proposta, ainda não implementada
+# Classroom — plano aprovado e estado dos incrementos
 
-## Visão do usuário
+Plano inicial confirmado em **24/10/2026**, a partir de `v1.3.3` (`d33a2b5`), ampliado para atividades, entregas e correção em 26/10/2026. Trabalho em `codex/classroom-ui`, sem merge em `main`, tag ou publicação estável automática. Os desenhos de referência orientam o fluxo; várias turmas por UUID e capacidade fixa de 30 alunos não são requisitos.
 
-Classroom será a interface de turmas dentro do jogo. A comparação é uma guilda: o professor cria/administra a turma; alunos são membros. O professor terá acesso às atividades que publica, poderá definir a mensagem do dia exibida ao aluno ao entrar e abrir a ficha de cada aluno, com matrícula e entregas. O ingresso deve admitir convite ou entrada pela interface; regras exatas ainda precisam ser definidas.
+## Estado atual
 
-O projeto já oferece simulação independente da API e testes suficientes para servir como base técnica. A UI e o domínio educacional ainda precisam ser construídos. A existência das classes Custom UI torna a proposta viável, mas não equivale a um painel pronto ou a um fluxo comprovado no cliente.
+A candidata **1.4.0-rc.20** mantém o núcleo de circuitos, o MVP administrativo, atividades versionadas, entregas de áreas, revisões, preview/cópias temporárias, avaliação manual e verificação assistida. SQLite **v6**, arquivos privados imutáveis e leituras agregadas permanecem. A rc.16 é manutenção do código/documentação, sem novo contrato pedagógico ou mudança de esquema.
 
-## Fluxos propostos
-
-- Professor: criar turma → configurar nome/mensagem → convidar ou aprovar alunos → publicar atividades → abrir aluno/matrícula → consultar entregas e feedback.
-- Aluno: ver turmas/convites → solicitar entrada ou aceitar convite → ler mensagem/atividades → montar circuito → entregar → consultar retorno.
-- Administração: autorizar quem pode criar turmas e manter acesso/backup dos dados.
-
-Permissão técnica de professor e vínculo com a turma são verificações do servidor. Esconder um botão não substitui autorização. Um aluno não deve promover a si mesmo alterando dados enviados pela UI.
-
-## Domínio e persistência sugeridos
-
-| Entidade | Dados iniciais |
+| Incremento | Implementação e evidência |
 | --- | --- |
-| Turma | ID, nome, professor responsável, mensagem do dia, configuração de ingresso |
-| Matrícula/vínculo | Turma, UUID do jogador, matrícula textual, papel e estado do vínculo |
-| Convite/solicitação | Turma, destinatário/solicitante, estado e validade |
-| Atividade | ID, turma, versão, título, enunciado e critérios |
-| Entrega | Atividade, aluno, revisão, data, referência/snapshot e estado |
-| Avaliação | Entrega/revisão, feedback, casos esperados/observados e autor |
+| Prova mínima de Custom UI | Contador, evento, atualização, fechar/reabrir; confirmado na rc.1 |
+| Turma persistida | Autorização, criação/edição e SQLite; persistência relatada na rc.2 |
+| Ingresso e administração | Solicitação, convite, matrícula, conferência, membros e mensagem; fluxos centrais confirmados na rc.4 |
+| Permissões e notificações | Eventos nativos com revalidação; multiplayer/revogação relatados após rc.7; rc.8 reduz consultas/pacotes redundantes |
+| Encerramento de turma | Transação, confirmação e histórico desde rc.9; funcionamento confirmado por relato |
+| Leituras agregadas | Uma conexão por consulta; até três SELECTs na lista docente e quatro na ficha de atividades do aluno (rc.17). Cenários breves rc.10 conservam seu escopo |
+| Atividades, áreas e avaliação manual | Implementados na rc.11; falha de abertura corrigida na rc.12, cujo fluxo principal foi confirmado com duas contas |
+| Polimento de apresentação | Prazo por seletores, criação ampla, contagem por papel e fichas compactas na rc.13; proporções e edição explícita na rc.14, aprovada por relato |
+| Verificação assistida | Quantidades e tabela verdade versionadas na rc.15; automação aprovada e interação de cliente ainda pendente |
+| Manutenção | rc.16 reorganiza responsabilidades, remove redundâncias comprovadas e atualiza os guias; resultados próprios e identidade do arquivo constam no registro de validação |
 
-UUID é identidade técnica; nome é apresentação. Matrícula deve ser texto, preservando zeros à esquerda. Definir unicidade por instituição/turma ou globalmente, além de quem pode atribuí-la. Não usar a matrícula como segredo de autenticação.
+Consulte [validação por build](../validation.md), [guia administrativo](../classroom.md), [guia pedagógico](../classroom-learning.md) e [roteiro atual](../classroom-acceptance.md). Capturas, relatos e automação conservam seus escopos: um servidor iniciado não aprova renderização, e um relato genérico não discrimina toda a matriz de idiomas/escalas.
 
-Turmas/atividades pertencem a um repositório compartilhado do servidor, não apenas ao componente do jogador. Recomenda-se separar serviço de domínio, interface de repositório, persistência e páginas Hytale. SQLite é uma opção a avaliar para um servidor; JSON pode servir a um protótipo pequeno com gravação segura. Nenhuma escolha/dependência foi implementada. O esquema deve ser versionado, com backups e migrações antes de receber dados reais.
+## Regras confirmadas
 
-A mensagem do dia pode ser uma página/aviso na entrada, com HUD apenas para exibição breve se necessário. Definir se aparece a cada conexão, por turma ativa ou somente quando a mensagem muda. Evitar armazenar dados pessoais além do necessário ao vínculo pedagógico.
+- Autorização docente pela permissão nativa `sisso.logicgates.classroom.teach`; cada operação também exige responsabilidade pela turma. Qualquer jogador no mundo pode abrir `/classroom`.
+- Cada UUID possui um único vínculo ativo no servidor: professor responsável ou aluno. A autorização docente por si só não cria vínculo nem permite consultar outra turma.
+- Convite individual e solicitação pela lista pública convergem para matrícula e conferência do professor. Aceitar convite não cria vínculo imediatamente.
+- Matrícula textual obrigatória de 1–64 caracteres, única entre alunos ativos da turma; remover espaços nas extremidades, preservar zeros/capitalização/conteúdo interno. UUID é identidade; nome é apresentação. Matrícula não autentica o jogador.
+- Pendências não ocupam turma nem reservam matrícula. A primeira aprovação ou criação de vínculo docente encerra as demais pendências do UUID.
+- Convites persistem após reinício até resposta, cancelamento ou perda de elegibilidade. Nome conhecido permite convite offline.
+- Saída/remoção encerra o vínculo, conservando histórico. Encerramento libera todos os participantes e cancela ingressos pendentes na mesma transação, com confirmação e revisão válida.
+- Mensagem do dia aparece no painel e, quando preenchida, no chat privado após conexão; troca de mundo não repete o envio.
+- Listas são paginadas em 20 registros, sem limite artificial de turma. Nome, matrícula e situação têm prioridade; UUID completo fica na ficha.
 
-## Sequência de implementação sugerida
+O professor encontra alunos à esquerda e detalhes à direita; o aluno consulta a própria turma, seus ingressos e atividades publicadas. Matrículas alheias, pendências de terceiros, rascunhos e atividades arquivadas não são expostos aos alunos. A contagem docente inclui atividades não arquivadas, inclusive rascunhos; a do aluno inclui somente publicadas não arquivadas, sem duplicar uma atividade com edição privada.
 
-1. Página mínima: abrir pelo jogo, receber evento, atualizar texto e fechar; validar em 0.7.4.
-2. Turmas/vínculos persistidos: criar, entrar por convite/aprovação, listar membros e mensagem do dia; testes de autorização e reinício.
-3. Atividades e ficha de aluno: matrícula, lista de atividades e estados de entrega.
-4. Primeira entrega simples com revisão e feedback manual. Escolher coordenadas, área congelada ou snapshot/prefab antes de programar o contrato.
-5. Avaliação automática de um exercício pequeno usando o avaliador puro, sem mudar o circuito vivo do aluno.
+## Arquitetura e persistência
 
-O incremento inicial não precisa de NPC tutor, mundo gerado ou instâncias. Bancadas delimitadas no mesmo mundo podem servir ao piloto; isolamento, carregamento assíncrono e retorno do jogador precisam de projeto próprio se forem introduzidas instâncias.
+Páginas Hytale convertem eventos em operações de aplicação. Domínio e contratos de persistência não dependem da API do jogo; IDs recebidos pela UI nunca autorizam acesso. Textos dos usuários são literais, rótulos/erros usam en-US e pt-BR.
 
-## Decisões ainda abertas
+- Um `classroom.db` no diretório de dados do plugin é compartilhado entre mundos; SQLite JDBC **3.53.4.0** é empacotado com recursos nativos/licenças, sem incorporar Hytale.
+- Criação, aprovação, correção e encerramento usam transações, revisão otimista, responsabilidade e restrições de unicidade. Leituras de tela usam snapshot transacional, reutilizando o contexto da turma.
+- I/O ocorre fora do contexto do mundo. Respostas retornam ao contexto apropriado e revalidam sessão, referência, página e geração de autorização antes de publicar.
+- Eventos nativos de permissão reavaliam páginas abertas; alterações sem mudança efetiva evitam atualização redundante. Cada operação mantém sua autorização própria. Não há polling nem reenvio de mensagem do dia por esse canal.
+- Notificações de dados são emitidas após commit, filtradas por contexto e agrupadas. Atualizações comuns conservam campos/revisão em edição; revogação descarta o rascunho visual e invalida respostas antigas.
+- Migrações identificadas até **v6** são transacionais, com backup consistente e testes de restauração/rollback/rejeição. Esquema incompatível desabilita Classroom preservando o arquivo e os circuitos.
+- Conteúdo das entregas fica em arquivos privados versionados com checksum; backup exige banco, arquivos e configuração juntos. Uma revisão só fica disponível após publicação do arquivo e commit dos metadados.
 
-Quem pode ser professor; número de turmas por professor/aluno; convite versus ingresso por código/aprovação; escopo da matrícula; tratamento de alunos offline; formato/versionamento das entregas; avaliação manual/automática; proteção das bancadas; arquivamento de turma e retenção dos dados.
+Os [contratos pedagógicos](classroom-learning-contracts.md) definem rascunho/publicação, prazo futuro em Brasília, valor padrão 10, arquivamento, conteúdo fixo, revisões e nota por revisão. A verificação assistida executa explicitamente sobre a entrega salva, usando critérios da publicação correspondente; não altera construção, nota ou feedback.
 
-Essas decisões não bloqueiam a prova mínima de Custom UI. Elas devem ser resolvidas antes dos respectivos fluxos, sem criar implementações fictícias no núcleo de circuitos.
+## Critérios para continuar
+
+1. Confirmar a interação de quantidades/tabela e relatório, preservando a nota manual, com a candidata atual.
+2. Executar regressão proporcional às mudanças: abertura, navegação, autorização, campos em edição, prazo/contagem e um fluxo breve de entrega/preview/cópia/nota.
+3. Manter separados cenários comprovados por captura, confirmados por relato e pendentes de confirmação individual. Resoluções, escalas e idiomas precisam ser registrados, sem deduzir uma matriz completa de uma imagem recortada.
+4. Corrigir falhas encontradas antes do aceite. Preparar a versão estável somente mediante aprovação explícita; tags e publicação são marcos próprios.
+
+O comparativo rc.9/rc.10 preservou o JAR de referência e mediu 25 membros, rajadas 25/100/250 e três rodadas por versão no mesmo ambiente. Esse benchmark e os ensaios da fila/áreas não certificam quantidade de jogadores. Otimizações futuras precisam de evidência de custo, preservando logs completos em disco e resumos na análise.
+
+## Fora do escopo atual
+
+- **Pontuação automática:** definir como resultados da verificação geram nota; circuitos equivalentes podem satisfazer comportamento sem satisfazer restrições de componentes. Falha de contexto ou simulação inconclusiva não equivale a resposta lógica errada.
+- **Logging seletivo:** erros operacionais e diagnóstico temporário com volume limitado, conforme a [análise de viabilidade](../reviews/2026-10-26-logging-feasibility.md).
+- **Proteção permanente das bancadas/autoria:** seleção identifica quem enviou, sem provar quem construiu. Reservas temporárias de correção já são protegidas; propriedade permanente exige outro contrato.
+- **Extensões administrativas:** transferência de professor, múltiplos responsáveis, restauração de turma encerrada e retenção/exclusão definitiva.
+- **Materiais especiais e conexões entre alturas:** dependem de provas de reprodução segura e topologia/visual; não relaxar silenciosamente restrições da captura.
+
+A [referência PartyPro](../reference/partypro.md) orientou navegação, linhas e ficha, sem integrar o build. HUD, combate, mapa e funções de guilda não são requisitos. Preservar circuitos, IDs, codecs, mundos e aparência; não acrescentar serviços, tabelas ou placeholders para um incremento sem funcionalidade testável.

@@ -32,9 +32,15 @@ Entradas aceitam cabo, alavanca ou saída de outra porta. Saídas alimentam cabo
 | `systems/` | Índices por mundo, ciclo de vida de entidades/seções e avaliação após invalidação |
 | `util/BlockComponentAccess` | Leitura de dados carregados, rotação, disponibilidade e publicação visual na API 0.7.4 |
 | `util/LogicBlockTypes` | Identificadores e estados dos blocos |
+| `util/GateOrientation` | Conversão compartilhada da rotação horizontal para mundo e snapshot |
 | `util/BuildInfo` | Identificação da compilação empacotada |
 | `interactions/` | Acionamento da alavanca |
-| `commands/` | Ajuda `/logichelp`, inspeção `/logicinspect` e diagnóstico `/logicenergy` |
+| `commands/` | Ajuda `/logichelp`, inspeção `/logicinspect`, diagnóstico `/logicenergy` e abertura de `/classroom` |
+| `classroom/ui/` | Páginas Custom UI; estado por abertura e retorno assíncrono à sessão atual |
+| `classroom/domain/` | Serviço, contratos e regras administrativas sem dependência de Hytale |
+| `classroom/persistence/` | SQLite compartilhado pelo servidor, esquema versionado e transações |
+| `classroom/learning/` | Atividades, entregas, verificação, arquivos privados, seleção e cópias temporárias |
+| `classroom/ClassroomRuntime` | Fila de I/O, inicialização, notificações e encerramento dos serviços |
 
 `CircuitWorldState` é transitório e pertence ao ChunkStore de um mundo, acessado na thread apropriada. O índice acompanha entidades ativas e holders estacionados em seções carregadas. Mudanças na orientação e na disponibilidade das faces invalidam a avaliação, inclusive quando uma seção vazia retorna.
 
@@ -65,3 +71,67 @@ A invalidação atual pode reconstruir o conjunto carregado do mundo, e há veri
 ## Oficina e fabricação (1.3.0)
 
 A bancada usa `BenchBlock` e a interface/fabricação nativa de Hytale. Não participa da indexação elétrica nem acrescenta estado aos componentes de circuito. O catálogo da oficina em `assets/workshop/catalog.json` concentra aparência, ícones, categorias e receitas; o catálogo lógico permanece responsável pelas regras e faces das portas. Os geradores publicam os recursos e o build exige registro completo de todo item novo. Veja [fabricação](crafting.md) e [arte](assets.md).
+
+## Classroom — aplicação, banco e ciclo de vida
+
+`ClassroomCommand` usa `AbstractPlayerCommand` e abre `ClassroomPage` no contexto do mundo. A página lê e modifica dados pelo `ClassroomRuntime` compartilhado pelo plugin. `ClassroomService` consulta a permissão nativa atual em cada operação docente; o repositório revalida responsabilidade, vínculo, UUID e revisão na transação. Nomes e matrículas são apresentação/conteúdo, não autorização. O domínio administrativo não importa Hytale.
+
+`SqliteClassroomRepository` usa um `classroom.db` por servidor, no diretório de dados do plugin. `SqliteAccess` compartilha configuração da conexão, transação de leitura/gravação, commit/rollback e helpers de consulta/paginação com `LearningStore`; SQL, autorização e tradução de erros permanecem nos respectivos consumidores. O esquema atual é **v6**, com identificação própria, chaves estrangeiras e índices de unicidade. As migrações conservam dados administrativos e pedagógicos; critérios de verificação foram acrescentados na v6. Banco conhecido recebe backup consistente antes de migrar; falha ou estrutura incompatível não substitui os arquivos. O journal permanece DELETE, sem pool, WAL ou cache de consultas entre requisições. [Uso e backup](classroom.md#dados-migração-e-backup).
+
+Criação de turma/vínculo, aprovação e encerramento usam `BEGIN IMMEDIATE`, revisão e restrições de unicidade. Cada UUID tem um vínculo ativo; matrícula ativa é única por turma com comparação BINARY. Pendências não reservam matrícula. A primeira aprovação ou criação docente encerra as demais pendências da conta. Encerramento registra a data, termina vínculos e cancela processos pendentes sem apagar histórico; descoberta e vínculo ativo filtram turmas abertas.
+
+A fila dedicada inicializa os serviços antes de atender requisições e admite até 256 operações pendentes. Seu encerramento tenta drenar o trabalho por até cinco segundos, resolvendo pendências como indisponíveis se interrompido. Cada callback retorna ao contexto do mundo e confere referência, Store, mundo, conexão, identidade da página e geração de autorização. Fechar a página não cancela uma gravação já aceita, mas sua resposta não atualiza outra página. Falha do Classroom preserva os sistemas elétricos.
+
+O driver JDBC é empacotado em configuração Gradle exclusiva com recursos nativos/licenças; Hytale não é incorporado. Um classloader isolado executa JDBC a partir do JAR de produção, inclusive na matriz Windows/Linux. Essas verificações e a integração real de reinício não renderizam formulários no cliente.
+
+## Classroom — leituras e apresentação
+
+`ClassroomReadPolicy` centraliza autorização pura do contexto, normalização de abas e validação de busca/paginação. O contexto agregado une vínculo ativo, turma e nomes. `readHome` usa uma conexão/SELECT; `readScreen` usa uma conexão em `BEGIN DEFERRED`, reutilizando esse contexto nos helpers de lista e contagem. Cabeçalho, registros e total pertencem ao mesmo snapshot. A tela docente de membros mantém até três SELECTs, incluindo contagem de atividades sem duplicar uma publicação com rascunho privado. Commit/rollback e fechamento são obrigatórios tanto no sucesso quanto na falha.
+
+`ClassroomScreenRenderer` monta comandos, bindings e mensagens a partir de DTOs; não executa domínio. A página mantém seleção, revisão apresentada, consulta e confirmação por abertura. Atualização comum preserva campos e revisão original; seleção/recarregamento explícitos adotam os dados consultados. IDs das linhas são validados contra o snapshot. Listas têm páginas de 20, conteúdo rolável e ações acessíveis fora da rolagem dos detalhes.
+
+A orientação considera seção, papel, seleção e linhas. Página posterior vazia oferece Anterior sem concluir que não existem registros na turma. Confirmações, atualização e mensagens explícitas de erro/gravação/resultado mantêm prioridade. O resumo docente inclui atividades não arquivadas; o do aluno somente publicadas não arquivadas. Prazo vencido não elimina a atividade da contagem.
+
+`LearningPage` separa consulta de edição: selecionar atividade abre informações, e Editar atividade inicia o formulário docente. Criação usa largura total; sair da edição não salva automaticamente. Rascunhos salvos permanecem privados e alunos leem a publicação vigente. Seletores de dia/mês/ano/hora/minuto são estado de apresentação; a conversão estrita em `America/Sao_Paulo` e a validação do prazo continuam no servidor, com UTC no banco.
+
+## Classroom — autorização, notificações e transporte
+
+`ClassroomPermissions` recebe os seis eventos concretos nativos de permissões individuais, vínculos de grupo/OP e permissões de grupo. O runtime reavalia autorização efetiva num canal separado dos commits; não há polling ou varredura de mundos. Assinaturas são agrupadas por UUID; eventos individuais atingem a conta, e alterações de grupo percorrem cada conta com página aberta uma vez. A última autorização evita callbacks redundantes, sem substituir a consulta nativa feita por cada operação.
+
+`ClassroomPageAccess` registra gerações antes de agendar retorno ao mundo. Respostas anteriores à invalidação não repovoam a interface. Revogações são lembradas mesmo se houver nova concessão antes do processamento: rascunhos visuais docentes são descartados e a restauração usa os dados persistidos. Autorização efetiva inalterada conserva campos e revisão. Fechar, desconectar e encerrar remove assinaturas.
+
+Notificações de dados são emitidas após commit, filtradas antes de agendar trabalho. Páginas conservam snapshots imutáveis de interesse e um lote pendente limitado durante I/O. Rajadas agendam no máximo uma tarefa por página/canal, mantendo os contadores de revogação. Eventos de catálogo são separados de notas/entregas e filtrados por turma; mensagem do dia não é reenviada por essas invalidações.
+
+`ClassroomPageUpdates` conserva o último estado enviado pela abertura. Registros iguais mantêm elementos/bindings; registros alterados são reconstruídos e invalidam propriedades das linhas. Sets intermediários são compactados, mas `.Value` nunca é deduplicado: o cliente pode ter editado localmente. Respostas vazias ainda confirmam o evento nativo, liberando a entrada enquanto uma resposta estiver pendente. Esse estado de transporte não substitui autorização, identidade ou revisão.
+
+`ClassroomPresence` acompanha `PlayerReadyEvent`/`PlayerDisconnectEvent`. O primeiro ready da conexão registra o nome autenticado e consulta a mensagem privada; trocar de mundo não repete. Revisões de sessão invalidam mensagens enfileiradas após alterações de vínculo/turma. Shutdown/desconexão removem listeners.
+
+## Classroom — entregas e correção
+
+`LearningStore` é a fronteira de aplicação/JDBC para rascunhos, publicações imutáveis, revisões, notas e reservas. Revalida contexto e autorização; gravações usam `BEGIN IMMEDIATE` e revisão otimista. Valor e nota usam centésimos inteiros para evitar ponto flutuante. Nota pertence à revisão e à publicação referenciada; avaliar uma antiga não atribui nota à mais recente.
+
+`SubmissionFiles` publica o conteúdo privado antes de referenciá-lo. Inicialização recupera temporários/órfãos reconhecidos, preservando arquivos referenciados e nomes desconhecidos. Checksum, expansão limitada e UUIDs impedem caminhos controlados pelo cliente. Banco e arquivos exigem backup conjunto.
+
+`AreaSessions` restringe seleção a conexão/mundo/atividade; o item não concede autoridade. `AreaWorkQueue` limita operações pesadas e separa arquivos/pacotes do acesso a blocos. `NativeAreaAdapter` lê somente seções carregadas e preserva asset, orientação e intenção. `AreaRuntime` coordena captura, commit e reservas, revalidando o contexto ao concluir.
+
+Reservas são duráveis antes da colagem em volume originalmente vazio; guardas de edição acompanham interações nativas, sem varredura por tick. Limpeza após reinício aguarda disponibilidade natural das seções. Comandos administrativos/APIs que contornem esses eventos não integram a exclusividade da reserva; proteções externas precisam de validação conjunta.
+
+`LearningPage` carrega listas paginadas de metadados. O conteúdo/preview só é carregado para a revisão selecionada, é limpo ao trocar/fechar e não é reenviado a cada atualização. O canal pedagógico não invalida o painel administrativo/MOTD a cada nota ou entrega. [Contratos e limites](classroom-learning.md).
+
+## Classroom — verificação assistida
+
+`VerificationRules` conserva quantidades exatas opcionais e tabela esperada com rascunho/publicação. `LearningStore.verification` lê entrega e publicação correspondente em contexto autorizado ao professor. `AreaRuntime.verify` usa a fila pesada, confere o arquivo/checksum e revalida autorização depois da análise. `SubmissionVerifier` executa o avaliador puro, sem consultar o mundo, mudar nota ou persistir resultado.
+
+Entradas são alavancas e saídas são lâmpadas, ordenadas por posição local X/Y/Z. A tabela completa admite até seis entradas, quatro saídas e 64 casos; a simulação admite 2048 componentes lógicos. I/O desconectado ou realimentação não resolvida produz resultado inconclusivo, sem inventar erro lógico do aluno. `LearningVerification` apresenta o relatório da revisão selecionada sem repor nota/feedback. Não há avaliação contínua ou pontuação automática.
+
+## Página de diagnóstico
+
+`/classroom --probe` conserva a prova mínima com `ClassroomProbePage`, `CustomPageLifetime.CanDismiss` e estilos nativos de `Common.ui`. O contador é independente por jogador/abertura, atualizado por `TextSpans`, sem persistência; eventos desconhecidos recebem confirmação vazia. A página de diagnóstico não participa de turmas, entregas ou notas. O [registro de validação](validation.md) conserva a confirmação original do cliente.
+
+## Progresso e formulários — rc.17
+
+`LearningProgress` concentra as projeções de metadados usadas por `SqliteClassroomRepository` e `LearningStore`. A lista docente usa uma conexão e até três SELECTs; selecionar um aluno acrescenta um SELECT paginado (até quatro), validando vínculo e lendo atividades/últimas entregas/últimas notas no mesmo snapshot diferido. Subconsultas usam os índices existentes; não há cache global, nova migração ou consulta por aluno. A contagem considera atividades distintas publicadas não arquivadas, independentemente do número de revisões/publicações. Notas usam o valor da publicação efetivamente entregue.
+
+`ClassroomRuntime.LearningChange` distingue catálogo, entrega, avaliação e outras mudanças. `listenProgress` recebe as três primeiras, com filtro por turma, após o commit; assinaturas continuam removidas ao fechar/desconectar. O canal administrativo/MOTD não recebe essas invalidações.
+
+`LearningTruthTable` mantém as respostas locais e `LearningTableRenderer` cria no máximo oito linhas/32 dropdowns nativos. Paginação, seções e seletores de data não consultam SQLite. Formulários novos permanecem locais até salvar; a primeira gravação/publicação é atômica. `LearningEditorSnapshot` compara os campos exibidos antes de sair; `CantClose` evita descarte por Esc durante edição. Revalidação de autorização continua limpando campos e invalidando callbacks antigos.

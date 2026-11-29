@@ -10,6 +10,8 @@ Use **JDK 25**, **Python 3.10+**, Gradle Wrapper 9.2.0 e ScaffoldIt 0.2.16. Os s
 | `.\gradlew.bat check` | Testes e conferências, sem montar o ZIP de entrega |
 | `.\gradlew.bat verifyGeneratedAssets` | Confere os sete geradores sem reescrever fontes |
 | `.\gradlew.bat serverTestJar` | Empacota somente o plugin isolado de integração |
+| `.\gradlew.bat prepareClassroomUiFixture -PclassroomFixtureTeacher=<UUID> -PclassroomFixtureStudent=<UUID>` | Gera banco sintético novo para UI em ambiente separado; instruções na seção Massa sintética isolada abaixo |
+| `.\gradlew.bat benchmarkClassroom` | Mede consultas, rajadas, assinaturas sintéticas e pacotes UI em banco isolado; não usa clientes ou mundos reais |
 | `.\gradlew.bat benchmarkCircuit` | Mede avaliador em 12 cenários; grava JSON sem limiar artificial de aprovação |
 | `.\gradlew.bat benchmarkServer` | Mede monitoramento e publicação em seções reais; requer os assets locais |
 | `.\gradlew.bat fullCheck` | Build completo e integração real com reinício |
@@ -27,6 +29,24 @@ Para a integração, configure `HYTALE_ASSETS` ou execute:
 Depois de `build serverTestJar`, também é possível chamar `python tools/run_server_tests.py --assets "D:/Hytale/Assets.zip"`. `--keep-world` preserva o universo de uma execução aprovada; falhas sempre o preservam para investigação. `--server-jar` seleciona um JAR local, cuja versão é conferida antes de iniciar.
 
 `runServer` mantém a configuração de assets do launcher do ScaffoldIt. O Devtools antigo foi excluído do runtime por incompatibilidade com 0.7.4; recompile e reinicie após alterações Java. O build não regrava o manifest de origem.
+
+## Verificação proporcional à alteração
+
+Manter a cobertura existente e ajustar a frequência ao risco. A [revisão de 25/10/2026](reviews/2026-10-25-optimization-and-verification.md) registra custos e limites; não muda automaticamente o workflow CI atual.
+
+| Durante o trabalho | Verificação local apropriada |
+| --- | --- |
+| Documentação, evidência ou revisão sem produção | `python tools/verify_project.py repository`; sem novo JAR ou servidor |
+| Classroom: UI, permissões, banco ou regra | `.\gradlew.bat test --tests "sisso.logicsim.classroom.*" --console=plain`; conferir projeto se houver traduções/markup |
+| Avaliador de circuitos | `.\gradlew.bat test --tests "sisso.logicsim.circuit.*" --console=plain`; ampliar se houver integração/asset afetado |
+| Verificador Python específico | `python -m unittest discover -s tools/tests -p test_custom_ui.py`, trocando o padrão pelo arquivo afetado |
+| Artes, receitas, modelos ou gerador | Gerador/verificador afetado em `--check` e regressões de assets correspondentes |
+| Desempenho alterado | Benchmark do subsistema, comparando condições equivalentes; benchmark nativo quando envolver mundo/publicação |
+| Candidata final de produção | `fullCheck` na revisão final; roteiro de cliente nos cenários afetados e CI Windows/Linux |
+
+Não executar `check`, `build` e `fullCheck` em sequência como três etapas independentes sobre a mesma revisão aprovada: a última já contém as anteriores. Testes direcionados durante a edição não substituem a validação completa de entrega. Repetir a bateria depois de nova alteração de produção, falha ou preocupação material não resolvida; alterações apenas de documentação não exigem reiniciar servidor para provar código que não mudou.
+
+Guardar a saída completa e os relatórios em disco, trazendo ao contexto de análise contagens, resultado e trechos úteis de falhas. Não reler arquivos e logs inteiros já examinados sem nova razão. Essas escolhas reduzem trabalho repetido e volume de contexto sem excluir cenários. Não regenerar um JAR já distribuído/testado apenas para incorporar o registro de sua validação.
 
 ## Fonte única de versão
 
@@ -66,7 +86,7 @@ A limpeza inicial de 23/10/2026 tem uma cópia externa em `../LogicGatesMod-back
 
 O repositório próprio é [LuisPassosRamos/LogicGatesMod](https://github.com/LuisPassosRamos/LogicGatesMod), privado. O remote `origin` aponta para ele; `template` preserva a origem do scaffold.
 
-O workflow `ci.yml` roda em push, pull request e disparo manual, em Windows e Linux, com Java 25/Python 3.13. Executa `build benchmarkCircuit`, publica o ZIP aprovado e conserva relatórios. O pacote inclui a documentação; seus links locais e checksum também são conferidos. As actions estão fixadas por commit. A resolução inicial das dependências requer rede.
+O workflow `ci.yml` roda em push, pull request e disparo manual, em Windows e Linux, com Java 25/Python 3.13. Executa `build benchmarkCircuit benchmarkClassroom`, publica o ZIP aprovado e conserva relatórios. O pacote inclui a documentação; seus links locais e checksum também são conferidos. As actions estão fixadas por commit. A resolução inicial das dependências requer rede.
 
 `server-integration.yml` executa `fullCheck benchmarkServer`, preserva relatórios funcionais e de carga; é manual e requer um runner próprio com o rótulo `hytale-0.7.4`, Java/Python, acesso às dependências e `HYTALE_ASSETS` configurado para o arquivo licenciado. Ele executa `fullCheck` e publica somente resultados/entrega, sem copiar assets ou o servidor do jogo para os artifacts. Não executar automaticamente código de pull requests externos nesse runner.
 
@@ -76,7 +96,13 @@ Antes de distribuir: atualizar versão/changelog, executar `fullCheck`, realizar
 
 ## Acrescentar outra língua
 
-Copiar `Server/Languages/en-US/server.lang` para a pasta do novo locale e traduzir valores mantendo todas as chaves e parâmetros `{nome}`. `verifyProject` rejeita chaves faltantes/extras, duplicadas, valores vazios e parâmetros divergentes; verifica também referências literais em Java e nomes/descrições dos itens. Atualmente são en-US e pt-BR. As mensagens usam a tradução nativa do Hytale, com resolução de idioma pelo cliente/servidor e língua base; textos de engenharia nos logs/scripts permanecem em inglês.
+Copiar `Server/Languages/en-US/server.lang` para a pasta do novo locale e traduzir valores mantendo todas as chaves e parâmetros `{nome}`. `verifyProject` rejeita chaves faltantes/extras, duplicadas, valores vazios e parâmetros divergentes; verifica referências literais em Java, nomes/descrições dos itens e referências `%server.logicgates.*` nos documentos `.ui`. Atualmente são en-US e pt-BR. As mensagens usam a tradução nativa do Hytale, com resolução de idioma pelo cliente/servidor e língua base; textos de engenharia nos logs/scripts permanecem em inglês.
+
+Os documentos Custom UI ficam em `src/main/resources/Common/UI/Custom/`; a distribuição exige sua presença no JAR. `verifyProject` e `verifyDistribution` rejeitam declarações `@parametro = ...` depois de propriedades/filhos no mesmo bloco, ignorando comentários e literais. Essa conferência é direcionada à falha histórica de markup e não implementa a gramática completa do cliente. Regressões de transporte também impedem seletores `.Anchor.*` e `.Disabled` em campos incompatíveis. Conferir [contratos da API](reference/hytale-074.md) antes de acrescentar propriedades.
+
+Builders, eventos e codecs exercitados em teste não interpretam layout nem simulam cliques do cliente. O [roteiro da candidata](classroom-acceptance.md#ordem-de-execução) e o [estado de validação](validation.md) distinguem esses resultados, com evidências por build. Preservar o JAR já testado ao incorporar somente documentação posterior ao ZIP.
+
+SQLite JDBC 3.53.4.0 está fixado no Gradle e incorporado por `classroomRuntime`, com licenças e recursos nativos, sem empacotar Hytale. `test` depende do JAR e inclui uma execução isolada do driver no pacote final, também na matriz Windows/Linux. Os testes, o runner nativo e `runServer` habilitam `--enable-native-access=ALL-UNNAMED` no Java 25. Banco, backup e recuperação são descritos no [guia Classroom](classroom.md); não guardar a única cópia de dados em `build/`.
 
 O [guia de uso e ensino](teaching.md) descreve comandos e permissões. O [guia de desempenho](performance.md) separa medições do avaliador e do servidor real.
 
@@ -90,3 +116,13 @@ Os sete geradores incluem bancada, categoria e ícones. O ZIP contém fontes de 
 - Mudanças no motor devem cobrir entrada removida/0/1, multiplicidade física, orientação, ciclos, descarregamento e retorno de seção vazia. A integração deve continuar sem forçar carregamento durante a simulação.
 - Medir antes de otimizar. Comparar mesmo cenário, JVM, heap e máquina; publicar mediana/p95 e alocações, sem converter benchmark sem clientes em promessa de alunos suportados.
 - Fazer commits por assunto: código/arte e suas regressões, depois documentação/versão. Executar `fullCheck` na revisão final e conservar a identidade do JAR entregue. Criar tags apenas como marcos explícitos; uma tag não substitui o registro de pendências manuais.
+
+## Massa sintética isolada
+
+`prepareClassroomUiFixture` usa os serviços e o repositório reais, gera um destino novo e recusa sobrescrever um banco existente. Fica no classpath de teste: gerador e dados sintéticos não entram no JAR/ZIP. O [roteiro de paginação](classroom-acceptance.md#massa-isolada-para-paginação) descreve as contas, os registros e a preparação do ambiente. Usar save/servidor com diretório de dados independente: outro mundo no mesmo servidor compartilha o banco. Nunca carregar a massa sobre a turma real.
+
+## Comparar leituras do Classroom
+
+O harness `ClassroomBenchmark` existente aceita o caminho do JSON como primeiro argumento. Na comparação rc.9/rc.10, executá-lo em JVMs separadas, com o JAR de produção selecionado no início do classpath, seguido das classes/recursos de teste e dependências SDK, sem diretórios de produção ou outro driver SQLite. Assim o código e o driver vêm do arquivo distribuído, e não do checkout. Usar o mesmo JDK, opções de JVM, harness e máquina, sem outro build em paralelo; fazer três rodadas por versão. O banco é novo e isolado em cada rodada, com 25 membros e rajadas de 25/100/250 consultas. Conservar JSONs e logs completos em disco; resumir somente resultados/falhas na revisão.
+
+`ClassroomJdbcProbe` no classpath de teste usa o mesmo arranjo para contar conexões, SELECTs, transações e fechamentos no JAR escolhido. Não deve entrar no mod. As regressões de `ClassroomReadTest` cobrem equivalência com a composição rc.9, papéis, paginação, falhas e snapshot concorrente. A revisão final executa `fullCheck` uma vez, seguido das rodadas da candidata; mudanças posteriores somente de evidências/documentação não exigem recompilar o JAR já testado. Para atualizar o ZIP preservando esse arquivo, usar `verifyRelease` sem regenerar build info/resources, conferir o checksum e o JAR embutido. Nunca substituir a linha de base rc.9 por uma recompilação.
