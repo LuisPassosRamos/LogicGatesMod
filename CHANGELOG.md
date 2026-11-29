@@ -4,7 +4,14 @@ As versões seguem `MAJOR.MINOR.PATCH`: quebra de compatibilidade, incremento co
 
 ## [Unreleased]
 
-Nenhuma alteração registrada após 1.4.0-rc.20.
+Nenhuma alteração registrada após 1.4.0-rc.21.
+
+## [1.4.0-rc.21] - 2026-11-29
+
+### Compatibilidade
+- Atualizado o alvo do mod e da integração para Hytale 0.7.7 (canal release).
+- Integrados Classroom e suas atividades ao branch principal, incluindo entregas, avaliação manual, verificação assistida e as correções da rc.20.
+- O servidor de desenvolvimento usa um diretório por versão do Hytale para preservar os mundos de desenvolvimento anteriores.
 
 ## [1.4.0-rc.20] - 2026-10-27
 

@@ -28,9 +28,9 @@ class HytaleCompatibilityTest {
     @Test void manifestDecodesWithTheRealServerCodec() throws Exception {
         var manifest = PluginManifest.CODEC.decode(BsonDocument.parse(resource("manifest.json")), new ExtraInfo());
         assertEquals("sisso.logicsim.LogicSimPlugin", manifest.getMain());
-        assertTrue(manifest.getServerVersion().satisfies(Semver.fromString("0.7.4")));
-        assertFalse(manifest.getServerVersion().satisfies(Semver.fromString("0.7.3")));
-        assertFalse(manifest.getServerVersion().satisfies(Semver.fromString("0.7.5")));
+        assertTrue(manifest.getServerVersion().satisfies(Semver.fromString("0.7.7")));
+        assertFalse(manifest.getServerVersion().satisfies(Semver.fromString("0.7.6")));
+        assertFalse(manifest.getServerVersion().satisfies(Semver.fromString("0.7.8")));
     }
 
     @Test void leverStateSurvivesCodecRoundTripsAndClonesAreIndependent() {

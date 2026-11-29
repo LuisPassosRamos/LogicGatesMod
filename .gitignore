@@ -3,7 +3,7 @@
 /.gradle/
 /.kotlin/
 /devserver/
-/devserver-074/
+/devserver-*/
 
 # Editors
 .idea/

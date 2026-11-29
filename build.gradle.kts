@@ -194,6 +194,6 @@ tasks.register<JavaExec>("prepareClassroomUiFixture") {
 }
 tasks.named<JavaExec>("runServer") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
-    workingDir(layout.projectDirectory.dir("devserver-074"))
+    workingDir(layout.projectDirectory.dir("devserver-${targetHytale}"))
     doFirst { workingDir.mkdirs() }
 }

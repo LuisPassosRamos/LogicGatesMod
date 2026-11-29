@@ -1,6 +1,6 @@
 # Classroom — aceite, pendências e roteiros
 
-Atualizado em **27/10/2026**. Este é o **único documento mantido para o estado atual de aceite, correções pendentes e roteiros de teste do Classroom**. Consolida e substitui os 13 roteiros por candidata, da rc.6 à rc.18. Nas próximas candidatas, atualizar este arquivo, conservando os IDs dos casos; não criar outro arquivo de acceptance por versão.
+Atualizado em **29/11/2026**. Este é o **único documento mantido para o estado atual de aceite, correções pendentes e roteiros de teste do Classroom**. Consolida e substitui os 13 roteiros por candidata, da rc.6 à rc.18. Nas próximas candidatas, atualizar este arquivo, conservando os IDs dos casos; não criar outro arquivo de acceptance por versão.
 
 Capturas, relatos e resultados automatizados permanecem como evidências datadas em `evidence/classroom/`; [validation.md](validation.md) conserva a cronologia das execuções. Uma pendência escrita numa evidência antiga descreve aquela rodada. O estado vigente e a decisão sobre o que testar ficam aqui. Guias de [administração](classroom.md) e [atividades/entregas](classroom-learning.md) descrevem o uso; o [roadmap](roadmap/README.md) e os contratos detalham propostas, sem constituir outro checklist de aceite.
 
@@ -19,12 +19,9 @@ Capturas, relatos e resultados automatizados permanecem como evidências datadas
 
 ## Estado atual
 
-**Candidata 1.4.0-rc.20 pronta para reteste:** exclusão confirmada de rascunhos nunca publicados e uma camada extra na seleção de entrega implementadas, com `fullCheck` e CI Windows/Linux aprovados. Hytale **0.7.4**, SQLite **v6**. Build **`1.4.0-rc.20+583de4f99bdc`**, revisão **`a7240c13f618b0128cd277a04bd0bdb8a0747bc9`**, compilação com `dirty=false`. Os 11 ajustes da rc.19 permanecem incorporados; aceite de cliente atual pendente.
+**Candidata 1.4.0-rc.21**, para Hytale **0.7.7** e SQLite **v6**. Inclui as correções da rc.19 e da rc.20: localização, apresentação, exclusão confirmada de rascunhos nunca publicados e uma camada extra na seleção de entrega. Os resultados anteriores permanecem registrados por versão.
 
-| Arquivo entregue para teste | SHA-256 / identificação |
-| --- | --- |
-| `build/libs/LogicGates-1.4.0-rc.20.jar` | `faebfb96b532e19ccd59d47af70e08c90d2b63ee103bb4010fa0c4cf2d3ee5dd` |
-| `build/releases/LogicGates-1.4.0-rc.20.zip` | Mesmo JAR validado, documentação final e checksum externo em `LogicGates-1.4.0-rc.20.zip.sha256`, ao lado do ZIP. |
+Para o teste no jogo, use o JAR `build/libs/LogicGates-1.4.0-rc.21.jar` ou extraia o mesmo JAR do ZIP `build/releases/LogicGates-1.4.0-rc.21.zip`. O ZIP contém o checksum do JAR e a identificação da compilação.
 
 A rc.20 preserva os artefatos anteriores e o esquema/dados existentes. A exclusão atinge somente o rascunho confirmado de atividade nunca publicada. Não atribuir à nova candidata os resultados de cliente da anterior. A instalação de teste usa o JAR final identificado aqui, sem misturar versões em mods.
 
@@ -76,9 +73,9 @@ Compatibilidade dos cartões: altura explícita de 100 unidades, sem MinHeight/M
 
 ## Preparar o teste
 
-1. Registrar build ID, revisão quando conhecida e SHA-256 do JAR efetivamente instalado. Para o novo reteste, usar o JAR final rc.20 identificado acima; as coletas anteriores pertencem às rc.18/rc.19.
+1. Registrar build ID, revisão quando conhecida e SHA-256 do JAR efetivamente instalado. Para o novo reteste, usar o JAR da rc.21 identificado acima; as coletas anteriores pertencem às rc.18/rc.19.
 2. Com mundo/servidor parado, preservar **banco, pasta `submissions`, configuração e mundos juntos**, fora de `build/`. Instalar somente uma versão do JAR do mod em `mods`; manter o ZIP fora dessa pasta.
-3. SQLite v6 não muda entre rc.15–rc.20. Atualização de v5 tem backup pré-migração consistente; rollback para rc.14 exige banco v5 correspondente, e para versões mais antigas exige esquema compatível. Não abrir v6 no mod antigo nem apagar dados para contornar erro de UI. Consultar [recuperação](classroom-learning.md#persistência-e-recuperação).
+3. SQLite v6 não muda entre rc.15–rc.21. Atualização de v5 tem backup pré-migração consistente; rollback para rc.14 exige banco v5 correspondente, e para versões mais antigas exige esquema compatível. Não abrir v6 no mod antigo nem apagar dados para contornar erro de UI. Consultar [recuperação](classroom-learning.md#persistência-e-recuperação).
 4. Usar turma descartável e contas separadas: professor autorizado e aluno **sem OP**. Outra conta/professor é necessária só para concorrência entre turmas e alguns processos simultâneos. Na falta de conta, marcar os casos dependentes como não executados e continuar os independentes.
 5. Obter UUIDs com `/uuid`. No console, conceder/remover a permissão específica conforme o cenário:
 
@@ -100,7 +97,7 @@ perm user remove <UUID> sisso.logicgates.classroom.teach
 
 ## Roteiros e critérios
 
-Os estados abaixo conciliam evidências recebidas e implementação até 27/10/2026; testes de cliente ainda referem-se às builds discriminadas, com reteste rc.20 pendente. **Visual parcial** confirma o que a imagem mostra; **histórico confirmado** conserva o resultado naquela build; ambos podem exigir execução funcional na candidata atual. **Pendente** significa que o cenário não foi demonstrado no escopo atual. Uma alteração apenas documental não executa nenhum caso de cliente.
+Os estados abaixo conciliam evidências recebidas e implementação até 27/10/2026; testes de cliente ainda referem-se às builds discriminadas, com reteste no cliente 0.7.7 pendente. **Visual parcial** confirma o que a imagem mostra; **histórico confirmado** conserva o resultado naquela build; ambos podem exigir execução funcional na candidata atual. **Pendente** significa que o cenário não foi demonstrado no escopo atual. Uma alteração apenas documental não executa nenhum caso de cliente.
 
 ### Abertura e sessão
 

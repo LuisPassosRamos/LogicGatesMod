@@ -2,7 +2,7 @@
 
 ## Requisitos e comandos
 
-Use **JDK 25**, **Python 3.10+**, Gradle Wrapper 9.2.0 e ScaffoldIt 0.2.16. Os scripts Python usam somente a biblioteca padrão. A dependência `com.hypixel.hytale:Server:0.7.4` é resolvida pelo build; o teste de servidor também exige os assets de uma instalação local do jogo.
+Use **JDK 25**, **Python 3.10+**, Gradle Wrapper 9.2.0 e ScaffoldIt 0.2.16. Os scripts Python usam somente a biblioteca padrão. A dependência `com.hypixel.hytale:Server:0.7.7` é resolvida pelo build; o teste de servidor também exige os assets de uma instalação local do jogo.
 
 | Comando no Windows | Resultado |
 | --- | --- |
@@ -15,7 +15,7 @@ Use **JDK 25**, **Python 3.10+**, Gradle Wrapper 9.2.0 e ScaffoldIt 0.2.16. Os s
 | `.\gradlew.bat benchmarkCircuit` | Mede avaliador em 12 cenários; grava JSON sem limiar artificial de aprovação |
 | `.\gradlew.bat benchmarkServer` | Mede monitoramento e publicação em seções reais; requer os assets locais |
 | `.\gradlew.bat fullCheck` | Build completo e integração real com reinício |
-| `.\gradlew.bat runServer` | Abre o ambiente de desenvolvimento em `devserver-074/` |
+| `.\gradlew.bat runServer` | Abre o ambiente de desenvolvimento em `devserver-0.7.7/` |
 | `.\gradlew.bat clean` | Remove as saídas em `build/` |
 
 No Linux/macOS, use `bash ./gradlew` no lugar de `.\gradlew.bat`. Para selecionar outro Python: `-PpythonExecutable="C:/Python313/python.exe"`. Os caminhos de executáveis são argumentos separados, inclusive com espaços.
@@ -28,7 +28,7 @@ Para a integração, configure `HYTALE_ASSETS` ou execute:
 
 Depois de `build serverTestJar`, também é possível chamar `python tools/run_server_tests.py --assets "D:/Hytale/Assets.zip"`. `--keep-world` preserva o universo de uma execução aprovada; falhas sempre o preservam para investigação. `--server-jar` seleciona um JAR local, cuja versão é conferida antes de iniciar.
 
-`runServer` mantém a configuração de assets do launcher do ScaffoldIt. O Devtools antigo foi excluído do runtime por incompatibilidade com 0.7.4; recompile e reinicie após alterações Java. O build não regrava o manifest de origem.
+`runServer` mantém a configuração de assets do launcher do ScaffoldIt. O Devtools antigo foi excluído do runtime por incompatibilidade com a série 0.7; recompile e reinicie após alterações Java. O build não regrava o manifest de origem.
 
 ## Verificação proporcional à alteração
 
@@ -75,7 +75,7 @@ O JAR recebe `logicgates-build.properties`: versão, alvo Hytale, revisão Git, 
 | `build/releases/` | ZIP de entrega verificado |
 | `build/reports/` e `build/test-results/` | Relatórios atuais, regeneráveis |
 | `build/tmp/server-integration/` | Universos descartáveis, separados de relatórios |
-| `devserver/`, `devserver-074/` | Mundos/configurações locais: preservar; não versionar nem limpar com `clean` |
+| `devserver/`, `devserver-*/` | Mundos/configurações locais: preservar; não versionar nem limpar com `clean` |
 | `.gradle/`, `.idea/` | Cache/configuração local, ignorados no Git |
 
 `build/` inteiro é descartável. Não guardar nele artes originais, única cópia de mundos, decisões de projeto ou evidências históricas indispensáveis. O runner remove somente seu universo temporário aprovado e mantém logs/resultados em `build/reports/server-integration/<execução>/`. `clean` remove também esses relatórios; exporte evidências que precisem durar.
@@ -88,7 +88,7 @@ O repositório próprio é [LuisPassosRamos/LogicGatesMod](https://github.com/Lu
 
 O workflow `ci.yml` roda em push, pull request e disparo manual, em Windows e Linux, com Java 25/Python 3.13. Executa `build benchmarkCircuit benchmarkClassroom`, publica o ZIP aprovado e conserva relatórios. O pacote inclui a documentação; seus links locais e checksum também são conferidos. As actions estão fixadas por commit. A resolução inicial das dependências requer rede.
 
-`server-integration.yml` executa `fullCheck benchmarkServer`, preserva relatórios funcionais e de carga; é manual e requer um runner próprio com o rótulo `hytale-0.7.4`, Java/Python, acesso às dependências e `HYTALE_ASSETS` configurado para o arquivo licenciado. Ele executa `fullCheck` e publica somente resultados/entrega, sem copiar assets ou o servidor do jogo para os artifacts. Não executar automaticamente código de pull requests externos nesse runner.
+`server-integration.yml` executa `fullCheck benchmarkServer`, preserva relatórios funcionais e de carga; é manual e requer um runner próprio com o rótulo `hytale-0.7.7`, Java/Python, acesso às dependências e `HYTALE_ASSETS` configurado para o arquivo licenciado. Ele executa `fullCheck` e publica somente resultados/entrega, sem copiar assets ou o servidor do jogo para os artifacts. Não executar automaticamente código de pull requests externos nesse runner.
 
 O push dos commits dispara a CI portável no GitHub. A integração nativa continua dependendo de runner próprio com os assets; `fullCheck` pode ser executado localmente sem instalar um runner. Tags identificam marcos de fonte; o build não cria tags ou releases remotas automaticamente.
 

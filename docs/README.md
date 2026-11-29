@@ -1,6 +1,6 @@
 # Documentação do LogicGates
 
-Mod para **Hytale 0.7.4**, candidata **1.4.0-rc.20**, com Classroom em **SQLite v6**. Circuitos, administração de turmas, atividades versionadas, entregas de áreas e avaliação manual estão implementados. A verificação assistida compara quantidades e tabela verdade sobre a entrega salva; **não atribui nota automaticamente**.
+Mod para **Hytale 0.7.7**, candidata **1.4.0-rc.21**, com Classroom em **SQLite v6**. Circuitos, administração de turmas, atividades versionadas, entregas de áreas e avaliação manual estão implementados. A verificação assistida compara quantidades e tabela verdade sobre a entrega salva; **não atribui nota automaticamente**.
 
 ## Por onde começar
 
@@ -23,7 +23,7 @@ O [documento único de aceite do Classroom](classroom-acceptance.md) concentra o
 | [Desenvolvimento e automação](development.md) | Compilar, testar proporcionalmente à mudança e identificar o arquivo entregue |
 | [Arte e arquivos gerados](assets.md) | Editar fontes de arte e regenerar recursos |
 | [Desempenho](performance.md) | Reproduzir benchmarks e interpretar seus limites |
-| [Compatibilidade Hytale](reference/hytale-074.md) | Conferir contratos da API 0.7.4 e limitações de Custom UI |
+| [Compatibilidade Hytale](reference/hytale-074.md) | Consultar a referência histórica da API 0.7.4 e as limitações de Custom UI |
 | [Fontes externas](reference/sources.md) | Localizar documentação primária e referências contextualizadas |
 | [Changelog](../CHANGELOG.md) | Identificar mudanças por versão |
 

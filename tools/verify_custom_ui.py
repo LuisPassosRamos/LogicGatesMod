@@ -8,7 +8,7 @@ TOKENS = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|@[A-Za-z_]\w*|[A-Za-z
 PARAMETER = re.compile(r'@[A-Za-z_]\w*\Z')
 IDENTIFIER = re.compile(r'[A-Za-z_]\w*\Z')
 LABEL_ALIGNMENTS = {'Start', 'Center', 'End'}
-# Literal Anchor fields exposed by the resolved 0.7.4 Anchor.CODEC.
+# Literal Anchor fields exposed by the server Anchor.CODEC.
 ANCHOR_FIELDS = {'Left', 'Right', 'Top', 'Bottom', 'Height', 'Full', 'Horizontal',
                  'Vertical', 'Width', 'MinWidth', 'MaxWidth'}
 
@@ -16,9 +16,9 @@ ANCHOR_FIELDS = {'Left', 'Right', 'Top', 'Bottom', 'Height', 'Full', 'Horizontal
 def check_document(text, name):
     """Check leading declarations, literal Anchor fields and LabelAlignment values.
 
-    Hytale 0.7.4 consumes leading declarations before element content. For example,
+    Hytale consumes leading declarations before element content. For example,
     its PointInspectorPage uses { @Anchor = (Right: 4); FlexWeight: 1; }.
-    Native 0.7.4 uses Start/Center/End for label alignment (e.g. BarterTradeRow.ui).
+    Native UI uses Start/Center/End for label alignment (e.g. BarterTradeRow.ui).
     Right/Left belong to other contracts and caused the rc.17 client loading failure.
     Expressions/references are left to the client; this does not validate all UI.
     """
@@ -43,7 +43,7 @@ def check_document(text, name):
                     elif depth == 1 and IDENTIFIER.fullmatch(value) and field + 1 < len(tokens) and tokens[field + 1][0] == ':' and value not in ANCHOR_FIELDS:
                         line = text.count('\n', 0, position) + 1
                         column = position - text.rfind('\n', 0, position)
-                        raise ValueError(f'{name}:{line}:{column}: Unsupported Anchor field {value} for Hytale 0.7.4')
+                        raise ValueError(f'{name}:{line}:{column}: Unsupported Anchor field {value}')
         if token in ('HorizontalAlignment', 'VerticalAlignment') and index + 2 < len(tokens):
             colon, value = tokens[index + 1][0], tokens[index + 2][0]
             if colon == ':' and IDENTIFIER.fullmatch(value) and value not in LABEL_ALIGNMENTS:

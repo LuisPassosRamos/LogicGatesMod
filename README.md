@@ -2,7 +2,7 @@
 
 > **TCC em desenvolvimento no IFBA.** [Conheça o projeto no portfólio](https://luispassosramos.github.io/LuisPortifolio/projetos/logicgates/), com as decisões técnicas e o contexto da pesquisa educacional.
 
-Mod educacional de circuitos para **Hytale 0.7.4**, candidata **1.4.0-rc.20**. Inclui alavanca, cabo, lâmpada, portas AND, OR, NOT, NAND, NOR, XOR e XNOR, bancada de fabricação e Classroom para turmas e atividades.
+Mod educacional de circuitos para **Hytale 0.7.7**, candidata **1.4.0-rc.21**. Inclui alavanca, cabo, lâmpada, portas AND, OR, NOT, NAND, NOR, XOR e XNOR, bancada de fabricação e Classroom para turmas e atividades.
 
 ## Recursos
 
@@ -27,8 +27,8 @@ No Linux/macOS: `bash ./gradlew build`.
 
 O comando compila, executa testes e confere versões, documentação, traduções, assets gerados e conteúdo do pacote. Produz:
 
-- `build/libs/LogicGates-1.4.0-rc.20.jar`: mod para instalar.
-- `build/releases/LogicGates-1.4.0-rc.20.zip`: JAR, SHA-256, identificação da compilação, documentação e fontes de arte.
+- `build/libs/LogicGates-1.4.0-rc.21.jar`: mod para instalar.
+- `build/releases/LogicGates-1.4.0-rc.21.zip`: JAR, SHA-256, identificação da compilação, documentação e fontes de arte.
 - `build/reports/tests/test/index.html`: relatório JUnit.
 
 Com o mundo/servidor parado, instale **somente o JAR de produção** em `mods`, substituindo o anterior para evitar duas cópias do plugin. Guarde o ZIP fora de `mods`; se recebeu apenas o ZIP, extraia dele o JAR. Reinicie para recarregar os assets. O JAR de fontes e o plugin de integração não são necessários para jogar.
@@ -54,11 +54,11 @@ No console, acrescente `--world=nome` à inspeção. O [guia Classroom](docs/cla
 .\gradlew.bat runServer
 ```
 
-`fullCheck` inclui o build e a integração real com reinício do servidor. Requer `Assets.zip` de uma instalação local; configure `HYTALE_ASSETS` ou `-PhytaleAssets="D:/Hytale/Assets.zip"`. Universos de integração são isolados dos mundos de desenvolvimento. `runServer` usa `devserver-074/`.
+`fullCheck` inclui o build e a integração real com reinício do servidor. Requer `Assets.zip` de uma instalação local; configure `HYTALE_ASSETS` ou `-PhytaleAssets="D:/Hytale/Assets.zip"`. Universos de integração são isolados dos mundos de desenvolvimento. `runServer` usa `devserver-0.7.7/`.
 
 Durante a edição, execute verificações direcionadas; reserve a bateria completa para a revisão final ou uma nova alteração que a justifique. Consulte [desenvolvimento](docs/development.md) para comandos, CI Windows/Linux e identidade dos artefatos, e [desempenho](docs/performance.md) para benchmarks.
 
-O fluxo principal de atividades, entregas e notas foi confirmado em multiplayer na rc.12; o polimento rc.14 foi aprovado por relato. Critérios e verificação assistida introduzidos na rc.15 ainda precisam de aceite de interação. O [registro de validação](docs/validation.md) separa automação, relatos, capturas e pendências; o [roteiro da candidata](docs/classroom-acceptance.md) orienta a regressão. Esta candidata não cria tag, merge ou publicação estável automaticamente.
+O fluxo principal de atividades, entregas e notas foi confirmado em multiplayer na rc.12; o polimento rc.14 foi aprovado por relato. Critérios e verificação assistida introduzidos na rc.15 ainda precisam de aceite de interação. O [registro de validação](docs/validation.md) separa automação, relatos, capturas e pendências; o [roteiro da candidata](docs/classroom-acceptance.md) orienta a regressão.
 
 ## Documentação e próximos incrementos
 
